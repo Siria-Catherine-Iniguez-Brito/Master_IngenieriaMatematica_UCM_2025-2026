@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Defensa TFM - Optimización de la Cadena de Suministro de Hidrógeno Verde</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- MathJax Config & Library -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$']],
+        displayMath: [['$$', '$$']]
+      },
+      svg: {
+        fontCache: 'global'
+      }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              navy: '#0A192F',
+              deep: '#0F2942',
+              blue: '#1E3A8A',
+              accent: '#0284C7',
+              teal: '#0D9488',
+              emerald: '#059669',
+              lightGreen: '#10B981',
+              bgLight: '#F8FAFC',
+              cardBg: '#FFFFFF',
+              slateText: '#334155'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            heading: ['Outfit', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0A192F;
+      color: #334155;
+      overflow: hidden;
+    }
+
+    h1, h2, h3, h4, .font-heading {
+      font-family: 'Outfit', sans-serif;
+    }
+
+    .slide-container {
+      display: none;
+      opacity: 0;
+      transition: opacity 0.35s ease-in-out, transform 0.35s ease-in-out;
+      transform: translateY(8px);
+    }
+
+    .slide-container.active {
+      display: flex;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(226, 232, 240, 0.8);
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.05), 0 8px 10px -6px rgba(15, 23, 42, 0.03);
+    }
+
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+
+    /* Marco único: todas las diapositivas ocupan exactamente la misma caja.
+       Se calcula una sola vez según la ventana y se centra absolutamente. */
+    main {
+      position: relative !important;
+      min-height: 0 !important;
+      overflow: hidden !important;
+    }
+
+    .slide-container,
+    .slide-container.active {
+      position: absolute !important;
+      top: 50% !important;
+      left: 50% !important;
+      margin: 0 !important;
+      box-sizing: border-box !important;
+      flex: none !important;
+      width: min(1152px, calc(100vw - 4rem), calc((100vh - 7.5rem) * 16 / 9)) !important;
+      height: auto !important;
+      min-width: 0 !important;
+      max-width: none !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      aspect-ratio: 16 / 9 !important;
+      overflow: hidden !important;
+      transform: translate(-50%, -50%) !important;
+    }
+
+    @media (max-width: 767px) {
+      .slide-container,
+      .slide-container.active {
+        width: calc(100vw - 2rem) !important;
+      }
+    }
+
+    @page {
+      size: 16in 9in;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        width: 16in !important;
+        height: 9in !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        background: white !important;
+      }
+
+      body > main {
+        display: block !important;
+        width: 16in !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        background: white !important;
+      }
+
+      .slide-container {
+        position: relative !important;
+        top: auto !important;
+        left: auto !important;
+        display: flex !important;
+        box-sizing: border-box !important;
+        width: 16in !important;
+        max-width: none !important;
+        height: 9in !important;
+        min-height: 9in !important;
+        margin: 0 !important;
+        padding: 0.55in !important;
+        opacity: 1 !important;
+        transform: none !important;
+        aspect-ratio: auto !important;
+        overflow: hidden !important;
+        break-after: page !important;
+        page-break-after: always !important;
+      }
+
+      .slide-container:last-child {
+        break-after: auto !important;
+        page-break-after: auto !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col justify-between overflow-hidden select-none bg-brand-navy">
+
+  <!-- TOP HEADER / CONTROL BAR -->
+  <header class="no-print h-14 bg-brand-deep/90 backdrop-blur border-b border-slate-700/50 text-white px-6 flex items-center justify-between z-50">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-accent to-brand-emerald flex items-center justify-center font-bold text-white shadow-sm">
+        <i data-lucide="network" class="w-4 h-4"></i>
+      </div>
+      <div>
+        <span class="text-xs font-semibold uppercase tracking-wider text-brand-accent block">UCM • Facultad de Ciencias Matemáticas</span>
+        <h1 class="text-xs text-slate-300 truncate max-w-md font-medium">Defensa TFM • Siria Catherine Íñiguez Brito</h1>
+      </div>
+    </div>
+
+    <!-- Slide Navigation Controls -->
+    <div class="flex items-center gap-4">
+      <div class="flex items-center bg-slate-800/80 rounded-lg border border-slate-700 p-1">
+        <button onclick="prevSlide()" class="p-1.5 rounded hover:bg-slate-700 text-slate-300 hover:text-white transition" title="Diapositiva anterior (Teclas: ←, Arriba)">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        </button>
+        <span id="slide-indicator" class="text-xs font-mono font-medium px-3 text-brand-accent">1 / 17</span>
+        <button onclick="nextSlide()" class="p-1.5 rounded hover:bg-slate-700 text-slate-300 hover:text-white transition" title="Siguiente diapositiva (Teclas: →, Espacio, Abajo)">
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <button onclick="toggleGridModal()" class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white transition flex items-center gap-1.5 text-xs" title="Ver índice de diapositivas">
+        <i data-lucide="grid" class="w-4 h-4"></i>
+        <span class="hidden md:inline">Índice</span>
+      </button>
+
+      <button onclick="toggleFullScreen()" class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white transition" title="Pantalla Completa">
+        <i data-lucide="maximize-2" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CANVAS AREA -->
+  <main class="flex-1 relative w-full h-[calc(100vh-3.5rem)] bg-slate-100 overflow-hidden flex items-center justify-center p-4 md:p-8">
+
+    <!-- SLIDE 1: PORTADA -->
+    <section class="slide-container active w-full max-w-6xl h-full glass-card rounded-2xl p-8 md:p-12 flex-col justify-between border-t-4 border-brand-accent relative overflow-hidden">
+      <div class="absolute -top-24 -right-24 w-96 h-96 bg-brand-accent/10 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-24 -left-24 w-96 h-96 bg-brand-emerald/10 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="flex justify-between items-start border-b border-slate-200 pb-6">
+        <div>
+          <span class="px-3 py-1 bg-blue-50 text-brand-blue border border-blue-200 text-xs font-semibold rounded-full uppercase tracking-wider">Trabajo de Fin de Máster</span>
+          <p class="text-slate-500 text-xs mt-2 font-mono">UNIVERSIDAD COMPLUTENSE DE MADRID • FACULTAD DE CIENCIAS MATEMÁTICAS</p>
+        </div>
+        <div class="text-right">
+          <span class="text-slate-700 text-xs font-semibold block">Máster en Ingeniería Matemática</span>
+          <span class="text-slate-500 text-xs">Curso Académico 2025 - 2026</span>
+        </div>
+      </div>
+
+      <div class="my-auto py-6">
+        <h1 class="text-3xl md:text-5xl font-extrabold text-brand-navy leading-tight tracking-tight mb-4 font-heading">
+          Optimización de la Cadena de Suministro de <span class="bg-clip-text text-transparent bg-gradient-to-r from-brand-accent via-brand-teal to-brand-emerald">Hidrógeno Verde</span> por Carretera
+        </h1>
+        <p class="text-slate-600 text-base md:text-lg max-w-3xl font-light">
+          Diseño conjunto de localización de plantas, producción renovable horaria, asignación de demanda, ruteo multimodal de flota y acondicionamiento energético.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-slate-200 pt-6 bg-slate-50/50 -mx-8 -mb-8 p-8 rounded-b-2xl">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-brand-accent/10 text-brand-accent flex items-center justify-center font-bold">
+            <i data-lucide="user" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold block">Autora</span>
+            <span class="text-sm font-semibold text-brand-navy">Siria Catherine Íñiguez Brito</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-brand-emerald/10 text-brand-emerald flex items-center justify-center font-bold">
+            <i data-lucide="award" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold block">Tutor</span>
+            <span class="text-sm font-semibold text-brand-navy">Dr. Gregorio Tirado Domínguez</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: ÍNDICE -->
+    <section class="slide-container w-full max-w-6xl h-full glass-card rounded-2xl p-8 md:p-12 flex-col justify-between">
+      <div>
+        <h2 class="text-3xl md:text-4xl font-extrabold text-brand-navy font-heading mb-4">Índice de la Presentación</h2>
+        <div class="border-b border-slate-200"></div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-7 my-auto">
+        <div class="flex items-start gap-4">
+          <span class="w-9 h-9 shrink-0 rounded-xl bg-slate-100 text-brand-navy font-bold flex items-center justify-center font-heading">1</span>
+          <div>
+            <h3 class="text-base font-bold text-brand-navy font-heading">Introducción y Objetivos</h3>
+            <p class="text-xs text-slate-500 mt-0.5">El desafío logístico y energético del hidrógeno verde.</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-4">
+          <span class="w-9 h-9 shrink-0 rounded-xl bg-slate-100 text-brand-navy font-bold flex items-center justify-center font-heading">2</span>
+          <div>
+            <h3 class="text-base font-bold text-brand-navy font-heading">Contextualización</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Producción, acondicionamiento, transporte y consumo.</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-4">
+          <span class="w-9 h-9 shrink-0 rounded-xl bg-slate-100 text-brand-navy font-bold flex items-center justify-center font-heading">3</span>
+          <div>
+            <h3 class="text-base font-bold text-brand-navy font-heading">Descripción y Formulación</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Función objetivo, variables y restricciones del modelo.</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-4">
+          <span class="w-9 h-9 shrink-0 rounded-xl bg-slate-100 text-brand-navy font-bold flex items-center justify-center font-heading">4</span>
+          <div>
+            <h3 class="text-base font-bold text-brand-navy font-heading">Metodología</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Método exacto vs. Algoritmo Genético (NP-difícil).</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-4">
+          <span class="w-9 h-9 shrink-0 rounded-xl bg-slate-100 text-brand-navy font-bold flex items-center justify-center font-heading">5</span>
+          <div>
+            <h3 class="text-base font-bold text-brand-navy font-heading">Datos</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Origen de las instancias y caso de estudio en España.</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-4">
+          <span class="w-9 h-9 shrink-0 rounded-xl bg-slate-100 text-brand-navy font-bold flex items-center justify-center font-heading">6</span>
+          <div>
+            <h3 class="text-base font-bold text-brand-navy font-heading">Calibración Experimental</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Ajuste sistemático de hiperparámetros (E01–E11).</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-4">
+          <span class="w-9 h-9 shrink-0 rounded-xl bg-slate-100 text-brand-navy font-bold flex items-center justify-center font-heading">7</span>
+          <div>
+            <h3 class="text-base font-bold text-brand-navy font-heading">Resultados y Validación</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Configuración final, contraste exacto y literatura sectorial.</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-4">
+          <span class="w-9 h-9 shrink-0 rounded-xl bg-slate-100 text-brand-navy font-bold flex items-center justify-center font-heading">8</span>
+          <div>
+            <h3 class="text-base font-bold text-brand-navy font-heading"> Trabajos Futuros y Conclusiones</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Aportaciones principales y líneas de trabajo futuras.</p>
+          </div>
+        </div>
+      </div>
+
+      
+    </section>
+
+    <!-- SLIDE 3: INTRODUCCIÓN Y OBJETIVOS -->
+    <section class="slide-container w-full max-w-6xl h-full glass-card rounded-2xl p-8 md:p-10 flex-col justify-between">
+      <div class="border-b border-slate-200 pb-3">
+        <span class="text-xs font-bold text-brand-accent uppercase tracking-widest">1 · Introducción</span>
+        <h2 class="text-2xl md:text-3xl font-bold text-brand-navy font-heading">Tema y Objetivos del trabajo</h2>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 my-auto items-center">
+        <div class="lg:col-span-5 bg-slate-900 text-white rounded-2xl p-6 border border-slate-800">
+          <div class="flex items-center gap-2 text-brand-accent font-bold mb-2">
+            <i data-lucide="target" class="w-5 h-5"></i>
+          </div>
+          <p class="text-sm text-slate-200 leading-relaxed">
+            Diseñar y resolver un modelo de optimización que decida, de forma conjunta, dónde producir hidrógeno verde, cómo abastecer a cada cliente y qué modo de transporte emplear, minimizando el coste nivelado del hidrógeno (<strong class="text-brand-emerald">LCOH</strong>).
+          </p>
+          <p class="text-xs text-slate-400 mt-3 leading-relaxed">
+            La fuerte interdependencia entre estas decisiones convierte al problema en un desafío <strong class="text-rose-400">NP-difícil</strong>, cuya resolución exacta resulta impracticable a escala realista.
+          </p>
+        </div>
+
+        <div class="lg:col-span-7 space-y-3">
+          <h3 class="text-xs font-bold text-brand-navy uppercase tracking-wider mb-1">Objetivos del trabajo</h3>
+          <div class="p-3 bg-blue-50/80 rounded-xl border border-blue-100 flex items-start gap-3">
+            <span class="w-6 h-6 rounded-full bg-brand-blue text-white flex items-center justify-center font-bold text-xs shrink-0">G</span>
+            <p class="text-xs text-slate-700"><strong class="text-brand-navy">Objetivo general:</strong> formular, implementar y evaluar un método de optimización para el diseño de una cadena de suministro de hidrógeno verde por carretera, resolviendo de forma conjunta la localización de plantas, la producción horaria, la asignación de clientes, el ruteo de flota y el modo de acondicionamiento, con el fin de minimizar el LCOH.</p>
+          </div>
+          <div class="p-3 bg-white rounded-xl border border-slate-200 flex items-start gap-3">
+            <span class="w-6 h-6 rounded-full bg-brand-accent text-white flex items-center justify-center font-bold text-xs shrink-0">1</span>
+            <p class="text-xs text-slate-700">Formular matemáticamente el problema como un modelo <strong>MILP</strong> que integre localización, producción, ruteo y modo de transporte.</p>
+          </div>
+          <div class="p-3 bg-white rounded-xl border border-slate-200 flex items-start gap-3">
+            <span class="w-6 h-6 rounded-full bg-brand-teal text-white flex items-center justify-center font-bold text-xs shrink-0">2</span>
+            <p class="text-xs text-slate-700">Diseñar un <strong>algoritmo genético</strong> con codificación por rutas, reparación de infactibilidades e inicialización informada.</p>
+          </div>
+          <div class="p-3 bg-white rounded-xl border border-slate-200 flex items-start gap-3">
+            <span class="w-6 h-6 rounded-full bg-brand-emerald text-white flex items-center justify-center font-bold text-xs shrink-0">3</span>
+            <p class="text-xs text-slate-700">Calibrar <strong>sistemáticamente</strong> los hiperparámetros del algoritmo sobre instancias de tamaño creciente.</p>
+          </div>
+          <div class="p-3 bg-white rounded-xl border border-slate-200 flex items-start gap-3">
+            <span class="w-6 h-6 rounded-full bg-brand-blue text-white flex items-center justify-center font-bold text-xs shrink-0">4</span>
+            <p class="text-xs text-slate-700"><strong>Validar</strong> los resultados frente a la resolución exacta y a los órdenes de magnitud de la literatura sectorial.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: CONTEXTUALIZACIÓN (IMAGEN REAL DE LA CADENA DE SUMINISTRO) -->
+    <section class="slide-container w-full max-w-6xl h-full glass-card rounded-2xl p-8 md:p-10 flex-col justify-between">
+      <div class="border-b border-slate-200 pb-3">
+        <span class="text-xs font-bold text-brand-accent uppercase tracking-widest">2 · Contextualización</span>
+        <h2 class="text-2xl md:text-3xl font-bold text-brand-navy font-heading">Cadena de Suministro del Hidrógeno Verde</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 my-2">
+        <div class="p-3 bg-blue-50/80 rounded-xl border border-blue-100 flex items-center gap-2">
+          <i data-lucide="zap" class="w-4 h-4 text-brand-blue shrink-0"></i>
+          <span class="text-[11px] text-slate-700"><strong class="text-brand-blue">Portador energético</strong> clave en sectores de difícil electrificación directa.</span>
+        </div>
+        <div class="p-3 bg-amber-50/80 rounded-xl border border-amber-100 flex items-center gap-2">
+          <i data-lucide="sun-medium" class="w-4 h-4 text-amber-700 shrink-0"></i>
+          <span class="text-[11px] text-slate-700"><strong class="text-amber-800">Producción intermitente</strong>, condicionada por el recurso renovable horario.</span>
+        </div>
+        <div class="p-3 bg-emerald-50/80 rounded-xl border border-emerald-100 flex items-center gap-2">
+          <i data-lucide="truck" class="w-4 h-4 text-brand-emerald shrink-0"></i>
+          <span class="text-[11px] text-slate-700"><strong class="text-brand-emerald">Acondicionamiento con pérdidas</strong> antes de su transporte.</span>
+        </div>
+      </div>
+
+      <div class="flex-1 flex items-center justify-center bg-white rounded-2xl border border-slate-200 shadow-sm p-3 overflow-hidden">
+        <img src="HV_Introduccion_CadenaSuministro.png" alt="Cadena de Suministro del Hidrógeno Verde: producción, acondicionamiento, transporte y consumo" class="max-h-full max-w-full object-contain rounded-lg">
+      </div>
+    </section>
+
+    <!-- SLIDE 5: DESCRIPCIÓN Y FORMULACIÓN — FUNCIÓN OBJETIVO Y VARIABLES -->
+    <section class="slide-container w-full max-w-6xl h-full glass-card rounded-2xl p-8 md:p-10 flex-col justify-between">
+      <div class="border-b border-slate-200 pb-3">
+        <span class="text-xs font-bold text-brand-accent uppercase tracking-widest">3 · Descripción y Formulación</span>
+        <h2 class="text-2xl md:text-3xl font-bold text-brand-navy font-heading">Función objetivo y Variables de decisión</h2>
+      </div>
+
+      <!-- Función Objetivo -->
+      <div class="bg-slate-900 text-white rounded-xl p-5 shadow-inner border border-slate-800 my-auto">
+        <div class="text-xs font-mono text-brand-accent uppercase tracking-wider mb-2">Función Objetivo: Minimización del LCOH (€/kg)</div>
+        <div class="overflow-x-auto text-sm md:text-base py-2 font-mono text-center">
+          $$\min \frac{1}{HTotal} \left[ \sum_{i \in \mathcal{P}} Fijo_i y_i + \sum_{i \in \mathcal{P}} \sum_{t \in \mathcal{T}} CosteO_i q_{i,t} + \sum_{k \in \mathcal{K}} \sum_{m \in \mathcal{M}} \sum_{(i,j) \in \mathcal{A}} CosteT_{ij}^m x_{ijk}^m \right]$$
+        </div>
+        <div class="text-[11px] text-slate-400 text-center mt-1">
+         Minimizar $LCOH$ equivale a minimizar el coste total $(\text{CAPEX} + \text{OPEX} + \text{Transporte})$.
+        </div>
+      </div>
+
+      <!-- 4 Decisiones Clave -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="p-4 bg-white rounded-xl border border-slate-200 shadow-sm hover:border-brand-accent transition">
+          <div class="text-xs font-bold text-brand-accent mb-1">$y_i \in \{0,1\}, q_{i,t} \ge 0$</div>
+          <h3 class="text-xs font-bold text-brand-navy uppercase mb-1">1. Localización y Producción</h3>
+          <p class="text-[11px] text-slate-600"> Decide dónde construir plantas ($𝑦_{i}$) y cuánto producir cada hora ($q_{i,t}$), sin superar la capacidad del electrolizador ni el recurso renovable disponible.</p>
+        </div>
+
+        <div class="p-4 bg-white rounded-xl border border-slate-200 shadow-sm hover:border-brand-accent transition">
+          <div class="text-xs font-bold text-brand-teal mb-1">$z_{pj} \in \{0,1\}$</div>
+          <h3 class="text-xs font-bold text-brand-navy uppercase mb-1">2. Asignación de Clientes</h3>
+          <p class="text-[11px] text-slate-600">Vinculación cliente-planta garantizando que cada nodo $j$ sea atendido por una única planta activa $p$.</p>
+        </div>
+
+        <div class="p-4 bg-white rounded-xl border border-slate-200 shadow-sm hover:border-brand-emerald transition">
+          <div class="text-xs font-bold text-brand-emerald mb-1">$x_{ijk}^m \in \{0,1\}, f_{ij}^m \ge 0, u_{j}$</div>
+          <h3 class="text-xs font-bold text-brand-navy uppercase mb-1">3. Ruteo de Flota</h3>
+          <p class="text-[11px] text-slate-600">Cada camión sale de una planta, visita sus clientes y regresa a ella, sin superar la capacidad de su cisterna ni dejar de entregar la demanda de nadie.</p>
+        </div>
+
+        <div class="p-4 bg-white rounded-xl border border-slate-200 shadow-sm hover:border-brand-blue transition">
+          <div class="text-xs font-bold text-brand-blue mb-1">$w_{km} \in \{0,1\}$</div>
+          <h3 class="text-xs font-bold text-brand-navy uppercase mb-1">4. Modo de Transporte</h3>
+          <p class="text-[11px] text-slate-600">Selección de la tecnología de acondicionamiento $m \in \mathcal{M}$ por camión (comprimido, líquido, amoníaco).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: RESTRICCIONES DEL MODELO -->
+    <section class="slide-container w-full max-w-6xl h-full glass-card rounded-2xl p-8 md:p-10 flex-col justify-between">
+      <div class="border-b border-slate-200 pb-3">
+        <span class="text-xs font-bold text-brand-accent uppercase tracking-widest">3 · Descripción y Formulación</span>
+        <h2 class="text-2xl md:text-3xl font-bold text-brand-navy font-heading">Restricciones Principales del Modelo</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 my-auto">
+        <div class="p-4 bg-white rounded-xl border border-slate-200 shadow-sm">
+          <h3 class="text-xs font-bold text-brand-navy uppercase mb-2">Visita única</h3>
+          <div class="text-[11px] font-mono bg-slate-50 p-2 rounded mb-2 text-center">$\sum_{k}\sum_{i}\sum_{m} x_{ijk}^m = 1,\ \forall j$</div>
+          <p class="text-[11px] text-slate-600">Cada cliente es atendido por exactamente un camión.</p>
+        </div>
+
+        <div class="p-4 bg-white rounded-xl border border-slate-200 shadow-sm">
+          <h3 class="text-xs font-bold text-brand-navy uppercase mb-2">Acoplamiento flujo-ruteo</h3>
+          <div class="text-[11px] font-mono bg-slate-50 p-2 rounded mb-2 text-center">$f_{ij}^m \le CapV_m \sum_{k} x_{ijk}^m$</div>
+          <p class="text-[11px] text-slate-600">El hidrógeno solo circula por un arco si algún camión lo recorre con ese modo.</p>
+        </div>
+
+        <div class="p-4  bg-white rounded-xl border border-slate-200 shadow-sm">
+          <h3 class="text-xs font-bold text-brand-navy uppercase mb-2">Balance de carga en cliente</h3>
+          <div class="text-[10px] font-mono bg-white p-2 rounded mb-2 text-center leading-relaxed">$\sum_{i} \sum_{m} f_{ij}^m - \sum_{l} \sum_{m} f_{jl}^m = Dem_j,\ \forall j$</div>
+          <p class="text-[11px] text-slate-700">Lo que <strong>entra</strong> menos lo que <strong>sale</strong> de cada cliente es exactamente su demanda: se entrega la cantidad exacta, no solo la visita (tipo Gavish-Graves).</p>
+        </div>
+
+        <div class="p-4 bg-white rounded-xl border border-slate-200 shadow-sm">
+          <h3 class="text-xs font-bold text-brand-navy uppercase mb-2">Retorno vacío</h3>
+          <div class="text-[11px] font-mono bg-slate-50 p-2 rounded mb-2 text-center">$f_{ij}^m = 0,\ \forall j \in \mathcal{P}$</div>
+          <p class="text-[11px] text-slate-600">El camión reparte toda su carga y regresa descargado a la planta.</p>
+        </div>
+
+        <div class="p-4 bg-white rounded-xl border border-slate-200 shadow-sm">
+          <h3 class="text-xs font-bold text-brand-navy uppercase mb-2">Eliminación de sub-rutas</h3>
+          <div class="text-[11px] font-mono bg-slate-50 p-2 rounded mb-2 text-center"> $u_j - u_i + \overline{CapV} \sum_{k \in \mathcal{K}} \sum_{m \in \mathcal{M}} x_{ijk}^m \le \overline{CapV} - Dem_j$ </div>
+          <p class="text-[11px] text-slate-600">Impide trayectos cerrados desconectados de la planta.</p>
+        </div>
+
+        <div class="p-4 bg-white rounded-xl border border-slate-200 shadow-sm">
+          <h3 class="text-xs font-bold text-brand-navy uppercase mb-2">Balance de masa con pérdidas</h3>
+          <div class="text-[11px] font-mono bg-slate-50 p-2 rounded mb-2 text-center">$\sum_t q_{i,t} = \sum_j \sum_m \frac{f_{ij}^m}{Efi_m}$</div>
+          <p class="text-[11px] text-slate-600">La planta produce también el hidrógeno perdido en el acondicionamiento.</p>
+        </div>
+      </div>
+    </section>
+
+
+
+<!-- SLIDE 7: RESTRICCIONES ADICIONALES DE ENLACE Y CAPACIDAD -->
+<section class="slide-container w-full max-w-6xl h-full glass-card rounded-2xl p-8 md:p-10 flex-col justify-between">
+
+  <div class="border-b border-slate-200 pb-3">
+    <span class="text-xs font-bold text-brand-accent uppercase tracking-widest">
+      3 · Descripción y Formulación
+    </span>
+
+    <h2 class="text-2xl md:text-3xl font-bold text-brand-navy font-heading">
+      Restricciones del Modelo
+    </h2>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4 my-auto">
+
+    <!-- 1. Activación de planta -->
+    <div class="p-4 bg-white rounded-xl border border-slate-200 shadow-sm">
+      <h3 class="text-xs font-bold text-brand-navy uppercase mb-2">
+        Activación de planta
+      </h3>
+
+      <div class="text-[11px] font-mono bg-slate-50 p-2 rounded mb-2 text-center">
+        $q_{i,t}\le Cap_i y_i$
+      </div>
+
+      <p class="text-[11px] text-slate-600">
+        Solo se puede producir en una planta que haya sido abierta.
+      </p>
+    </div>
+
+    <!-- 2. Disponibilidad renovable -->
+    <div class="p-4 bg-white rounded-xl border border-slate-200 shadow-sm">
+      <h3 class="text-xs font-bold text-brand-navy uppercase mb-2">
+        Disponibilidad renovable
+      </h3>
+
+      <div class="text-[11px] font-mono bg-slate-50 p-2 rounded mb-2 text-center">
+        $q_{i,t}\le Ren_{i,t}$
+      </div>
+
+      <p class="text-[11px] text-slate-600">
+        La producción horaria no puede superar la energía renovable disponible.
+      </p>
+    </div>
+
+    <!-- 3. Asignación a planta activa -->
+    <div class="p-4 bg-white rounded-xl border border-slate-200 shadow-sm">
+      <h3 class="text-xs font-bold text-brand-navy uppercase mb-2">
+        Asignación a planta activa
+      </h3>
+
+      <div class="text-[11px] font-mono bg-slate-50 p-2 rounded mb-2 text-center">
+        $z_{pj}\le y_p$
+      </div>
+
+      <p class="text-[11px] text-slate-600">
+        Un cliente solo puede asignarse a una planta que esté abierta.
+      </p>
+    </div>
+
+    <!-- 4. Capacidad del vehículo -->
+    <div class="p-4 bg-white rounded-xl border border-slate-200 shadow-sm">
+      <h3 class="text-xs font-bold text-brand-navy uppercase mb-2">
+        Capacidad del vehículo
+      </h3>
+
+      <div class="text-[10px] font-mono bg-slate-50 p-2 rounded mb-2 text-center">
+        $\sum_{j} f_{ijk}^{m}\le CapV_m$
+      </div>
+
+      <p class="text-[11px] text-slate-600">
+        La carga transportada en cada ruta no puede superar la capacidad de la cisterna.
+      </p>
+    </div>
+
+    <!-- 5. Conservación de ruta -->
+    <div class="p-4 bg-white rounded-xl border border-slate-200 shadow-sm">
+      <h3 class="text-xs font-bold text-brand-navy uppercase mb-2">
+        Continuidad de la ruta
+      </h3>
+
+      <div class="text-[10px] font-mono bg-slate-50 p-2 rounded mb-2 text-center">
+        $\sum_i x_{ijk}^{m}=\sum_l x_{jlk}^{m}$
+      </div>
+
+      <p class="text-[11px] text-slate-600">
+        Todo camión que entra en un cliente debe salir de él para continuar la ruta.
+      </p>
+    </div>
+
+    <!-- 6. Consistencia del modo -->
+    <div class="p-4 bg-white rounded-xl border border-slate-200 shadow-sm">
+      <h3 class="text-xs font-bold text-brand-navy uppercase mb-2">
+        Consistencia del modo
+      </h3>
+
+      <div class="text-[10px] font-mono bg-slate-50 p-2 rounded mb-2 text-center">
+        $x_{ijk}^{m}\le w_{km}$
+      </div>
+
+      <p class="text-[11px] text-slate-600">
+        Una ruta solo puede utilizar un modo de transporte seleccionado para ese camión.
+      </p>
+    </div>
+
+  </div>
+
+
+</section>
+
+
+
+
+    <!-- SLIDE 7: MODELIZACIÓN — MÉTODO EXACTO VS ALGORITMO GENÉTICO (NP-DIFÍCIL) -->
+    <section class="slide-container w-full max-w-6xl h-full glass-card rounded-2xl p-8 md:p-10 flex-col justify-between">
+      <div class="border-b border-slate-200 pb-3">
+        <span class="text-xs font-bold text-brand-teal uppercase tracking-widest">4 · Metodología</span>
+        <h2 class="text-2xl md:text-3xl font-bold text-brand-navy font-heading">Método Exacto vs. Algoritmo Genético</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-auto">
+        <!-- Método exacto -->
+        <div class="bg-rose-50/60 rounded-2xl p-6 border border-rose-100 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center gap-2 text-rose-700 font-bold mb-3">
+              <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+              <span>Método Exacto (MILP Global)</span>
+            </div>
+            <p class="text-xs text-slate-700 leading-relaxed mb-3">
+              El problema integra tres familias de problemas combinatorios en un único modelo:
+            </p>
+            <ul class="space-y-1.5 text-xs text-slate-700 mb-3">
+              <li class="flex items-start gap-2"><span class="w-1.5 h-1.5 rounded-full bg-rose-500 mt-1.5 shrink-0"></span><span><strong>Localización</strong> de plantas candidatas.</span></li>
+              <li class="flex items-start gap-2"><span class="w-1.5 h-1.5 rounded-full bg-rose-500 mt-1.5 shrink-0"></span><span><strong>Ruteo</strong> de flota con capacidad y múltiples depósitos.</span></li>
+              <li class="flex items-start gap-2"><span class="w-1.5 h-1.5 rounded-full bg-rose-500 mt-1.5 shrink-0"></span><span><strong>Selección multimodal</strong> con pérdidas acopladas.</span></li>
+            </ul>
+          </div>
+          <div class="p-3 bg-white/80 rounded-xl border border-rose-200 text-[11px] text-rose-900 font-medium">
+            El resolutor exacto (CBC) no certifica solución factible más allá de la instancia mínima → resolución exacta impracticable a escala real.
+          </div>
+        </div>
+
+        <!-- Algoritmo Genético -->
+        <div class="bg-slate-900 text-white rounded-2xl p-6 border border-slate-800 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center gap-2 text-brand-emerald font-bold mb-3">
+              <i data-lucide="dna" class="w-5 h-5"></i>
+              <span>Algoritmo Genético (Metaheurística)</span>
+            </div>
+            <ul class="space-y-2 text-xs text-slate-300">
+              <li class="flex items-start gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-brand-emerald shrink-0 mt-0.5"></i><span>Codificación por rutas: cada cromosoma es una lista de rutas activas.</span></li>
+              <li class="flex items-start gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-brand-emerald shrink-0 mt-0.5"></i><span>Módulo de reparación de infactibilidades y penalización graduada.</span></li>
+              <li class="flex items-start gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-brand-emerald shrink-0 mt-0.5"></i><span>Inicialización informada mediante un modelo simplificado (Nivel 1).</span></li>
+            </ul>
+          </div>
+          <div class="mt-4 p-3 bg-slate-800/90 rounded-xl text-center text-xs text-slate-300">
+            Encuentra soluciones factibles y de alta calidad en <strong class="text-white">segundos</strong>, incluso en las instancias donde el método exacto fracasa.
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 text-white p-3 rounded-xl text-xs text-center">
+        <strong class="text-brand-accent"> La naturaleza NP-difícil del problema justifica el diseño de una metaheurística híbrida como vía práctica de resolución.
+      </div>
+    </section>
+
+    <!-- SLIDE 8: CÓMO FUNCIONA EL ALGORITMO GENÉTICO (NIVEL 1, POOL, PSEUDOCÓDIGO) -->
+    <section class="slide-container w-full max-w-6xl h-full glass-card rounded-2xl p-8 md:p-10 flex-col justify-between">
+      <div class="border-b border-slate-200 pb-3">
+        <span class="text-xs font-bold text-brand-emerald uppercase tracking-widest">4 · Metodología</span>
+        <h2 class="text-2xl md:text-3xl font-bold text-brand-navy font-heading">Funcionamiento del Algoritmo Genético</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-auto">
+        <div class="bg-slate-900 text-white rounded-2xl p-6 border border-slate-800 flex flex-col justify-between h-full">
+          <div>
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-700">
+              <span class="text-xs font-mono font-bold text-brand-accent uppercase tracking-wider">Algoritmo GENÉTICO</span>
+              <span class="text-[10px] font-mono text-slate-500">ga_engine.py</span>
+            </div>
+            <div class="text-[10px] font-mono text-slate-400 mb-4 space-y-0.5">
+              <div><span class="text-slate-500">Entrada&nbsp;:</span> instancia $\mathcal{I}$; parámetros $(N, P_c, P_m, k)$; pool del Nivel 1</div>
+              <div><span class="text-slate-500">Salida&nbsp;&nbsp;:</span> mejor solución encontrada y su $LCOH$</div>
+            </div>
+
+            <div class="font-mono text-[11px] text-slate-300">
+              <div class="flex gap-3 py-0.5">
+                <span class="text-slate-600 w-4 text-right shrink-0">1</span>
+                <span>$Q \leftarrow$ InicializarPoblación$(N,\ \text{tipo A/B/C},\ \text{pool})$</span>
+              </div>
+              <div class="flex gap-3 py-0.5">
+                <span class="text-slate-600 w-4 text-right shrink-0">2</span>
+                <span>Evaluar$(Q)$ <span class="text-slate-500">// fitness = coste + penalizaciones</span></span>
+              </div>
+              <div class="flex gap-3 py-0.5">
+                <span class="text-slate-600 w-4 text-right shrink-0">3</span>
+                <span class="text-brand-accent font-bold">mientras</span> <span>no se cumpla el criterio de parada <span class="text-brand-accent font-bold">hacer</span></span>
+              </div>
+
+              <div class="border-l-2 border-slate-700 ml-2 pl-3 space-y-0.5">
+                <div class="flex gap-3 py-0.5">
+                  <span class="text-slate-600 w-4 text-right shrink-0">4</span>
+                  <span>$p_1, p_2 \leftarrow$ Torneo$(Q, k)$</span>
+                </div>
+                <div class="flex gap-3 py-0.5">
+                  <span class="text-slate-600 w-4 text-right shrink-0">5</span>
+                  <span><span class="text-brand-accent font-bold">si</span> rand() $&lt; P_c$ <span class="text-brand-accent font-bold">entonces</span> $h \leftarrow$ Cruce$(p_1, p_2)$</span>
+                </div>
+                <div class="flex gap-3 py-0.5">
+                  <span class="text-slate-600 w-4 text-right shrink-0">6</span>
+                  <span>$h \leftarrow$ Mutar$(h, P_m)$ <span class="text-slate-500">// incluye reparación</span></span>
+                </div>
+                <div class="flex gap-3 py-0.5">
+                  <span class="text-slate-600 w-4 text-right shrink-0">7</span>
+                  <span>Evaluar$(h)$ y aplicar reemplazo elitista: $Q \leftarrow Q \cup \{h\}$</span>
+                </div>
+              </div>
+
+              <div class="flex gap-3 py-0.5 mt-0.5">
+                <span class="text-slate-600 w-4 text-right shrink-0">8</span>
+                <span><strong class="text-white">devolver</strong> mejor individuo de $Q$ y su histórico de convergencia</span>
+              </div>
+            </div>
+          </div>
+          <div class="mt-3 p-2.5 bg-slate-800/80 rounded-xl text-[11px] text-slate-300 border border-slate-700">
+            El bucle se repite generación tras generación: cada iteración sustituye $Q$ por una nueva población, conservando siempre al mejor individuo (elitismo).
+          </div>
+        </div>
+
+        <div class="bg-emerald-50/60 rounded-2xl p-6 border border-emerald-200 flex flex-col justify-between h-full">
+          <div>
+            <div class="flex items-center gap-2 text-emerald-900 font-bold mb-3">
+              <i data-lucide="cpu" class="w-5 h-5 text-brand-emerald"></i>
+              <span class="text-sm">Aportación Central: Nivel 1 + Pool</span>
+            </div>
+            <p class="text-xs text-slate-700 leading-relaxed mb-3">
+              Un modelo simplificado (Nivel 1) resuelve de forma <strong>exacta</strong> la localización $(y_i)$ y la asignación $(z_{pj})$, omitiendo el ruteo fino.
+            </p>
+            <p class="text-xs text-slate-700 leading-relaxed mb-3">
+              Se genera un <strong>pool diverso</strong> de soluciones resolviendo el Nivel 1 iterativamente con cortes "no-good" que prohíben repetir la misma apertura de plantas.
+            </p>
+            <p class="text-xs text-slate-700 leading-relaxed">
+              Cada solución del pool aporta una apertura de plantas $(y_i)$ y una asignación cliente-planta $(z_{pj})$ distintas, que sirven como semilla para construir individuos iniciales del algoritmo genético.
+            </p>
+          </div>
+          <div class="mt-4 p-3 bg-white/90 rounded-xl text-xs text-emerald-900 border border-emerald-300 font-medium">
+            <strong>Warm start:</strong> el AG recibe la estructura $(y_i, z_{pj})$ ya resuelta y solo debe construir rutas y elegir el modo de transporte real.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: DATOS -->
+    <section class="slide-container w-full max-w-6xl h-full glass-card rounded-2xl p-8 md:p-10 flex-col justify-between">
+      <div class="border-b border-slate-200 pb-3">
+        <span class="text-xs font-bold text-brand-accent uppercase tracking-widest">5 · Datos</span>
+        <h2 class="text-2xl md:text-3xl font-bold text-brand-navy font-heading">Origen de los Datos e Instancias</h2>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 my-auto items-center">
+        <!-- Izquierda: Tabla de Instancias -->
+        <div class="lg:col-span-6 space-y-4">
+          <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+            <h3 class="text-xs font-bold text-brand-navy uppercase mb-2">Instancias de Evaluación</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs font-mono">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-500">
+                    <th class="py-1.5">Instancia</th>
+                    <th class="py-1.5">Plantas</th>
+                    <th class="py-1.5">Clientes</th>
+                    <th class="py-1.5">Flota</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-700">
+                  <tr class="bg-slate-50/50"><td class="py-1.5 font-bold text-brand-blue">micro*</td><td>3</td><td>5</td><td>4</td></tr>
+                  <tr><td class="py-1.5 font-bold text-brand-accent">small</td><td>4</td><td>8</td><td>16</td></tr>
+                  <tr><td class="py-1.5 font-bold text-brand-teal">medium</td><td>8</td><td>18</td><td>34</td></tr>
+                  <tr><td class="py-1.5 font-bold text-brand-emerald">large</td><td>12</td><td>30</td><td>55</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-2">*Instancia sintética mínima para verificación exacta.</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="p-3 bg-blue-50 rounded-xl border border-blue-100">
+              <strong class="text-brand-blue block mb-1">Ubicaciones reales</strong>
+              <p class="text-[11px] text-slate-600">Geocodificación y distancias reales por carretera sobre el mapa de España.</p>
+            </div>
+            <div class="p-3 bg-amber-50 rounded-xl border border-amber-100">
+              <strong class="text-amber-800 block mb-1">Perfiles renovables</strong>
+              <p class="text-[11px] text-slate-600">Producción solar/eólica horaria ($T=24$ h) por localización.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Derecha: resumen breve -->
+        <div class="lg:col-span-6 bg-slate-900 rounded-2xl p-6 border border-slate-800 text-white">
+          <div class="text-xs font-mono text-brand-accent uppercase tracking-wider mb-3">Instancias sintéticas de tamaño creciente</div>
+          <p class="text-xs text-slate-300 leading-relaxed mb-3">
+            Las instancias combinan ubicaciones candidatas y nodos de demanda situados sobre la red de carreteras española, con demanda diaria y capacidades de electrólisis parametrizadas.
+          </p>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            El objetivo del diseño experimental es observar el comportamiento del algoritmo a medida que crece el tamaño del problema, desde la instancia mínima verificable de forma exacta hasta la instancia grande, intratable para el método exacto.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: CALIBRACIÓN SISTEMÁTICA (E01-E11 COMPLETO) -->
+    <section class="slide-container w-full max-w-6xl h-full glass-card rounded-2xl p-8 md:p-10 flex-col justify-between">
+      <div class="border-b border-slate-200 pb-3">
+        <span class="text-xs font-bold text-brand-teal uppercase tracking-widest">6 · Calibración Experimental</span>
+        <h2 class="text-2xl md:text-3xl font-bold text-brand-navy font-heading">Calibración Sistemática del Algoritmo Genético</h2>
+      </div>
+
+      <p class="text-xs text-slate-600 mb-1">
+        Ajuste secuencial con 20 ejecuciones independientes por configuración sobre un bloque fijo de 20 semillas aleatorias.
+      </p>
+
+      <!-- Rejilla de Calibración completa E01-E11 -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 my-auto">
+        <div class="p-3 bg-white rounded-xl border border-slate-200 shadow-sm">
+          <span class="text-[10px] font-bold text-brand-accent uppercase block">E01·E02·E03</span>
+          <h3 class="text-[11px] font-bold text-brand-navy mb-1">Mutación y Cruce</h3>
+          <div class="text-[11px] font-mono font-bold text-brand-blue bg-blue-50 p-1 rounded text-center">$p_m, p_c$ calibrados</div>
+        </div>
+
+        <div class="p-3 bg-white rounded-xl border border-slate-200 shadow-sm">
+          <span class="text-[10px] font-bold text-brand-teal uppercase block">E04·E05·E06</span>
+          <h3 class="text-[11px] font-bold text-brand-navy mb-1">Población y Generaciones</h3>
+          <div class="text-[11px] font-mono font-bold text-brand-teal bg-teal-50 p-1 rounded text-center">$N=150,\ G=200$</div>
+        </div>
+
+        <div class="p-3 bg-white rounded-xl border border-slate-200 shadow-sm">
+          <span class="text-[10px] font-bold text-brand-emerald uppercase block">E07</span>
+          <h3 class="text-[11px] font-bold text-brand-navy mb-1">Tamaño de Torneo</h3>
+          <div class="text-[11px] font-mono font-bold text-brand-emerald bg-emerald-50 p-1 rounded text-center">$k = 2$</div>
+        </div>
+
+        <div class="p-3 bg-white rounded-xl border-2 border-brand-emerald shadow-sm relative">
+          <span class="text-[10px] font-bold text-brand-emerald uppercase block">E08 · INIT</span>
+          <h3 class="text-[11px] font-bold text-brand-navy mb-1">Inicialización</h3>
+          <div class="text-[11px] font-mono font-bold text-brand-emerald bg-emerald-50 p-1 rounded text-center">tipo_init = B</div>
+        </div>
+
+        <div class="p-3 bg-white rounded-xl border border-slate-200 shadow-sm">
+          <span class="text-[10px] font-bold text-brand-blue uppercase block">E09 · MREF</span>
+          <h3 class="text-[11px] font-bold text-brand-navy mb-1">Modo de Ref. Nivel 1</h3>
+          <div class="text-[11px] font-mono font-bold text-brand-blue bg-blue-50 p-1 rounded text-center">min_efi</div>
+        </div>
+
+        <div class="p-3 bg-white rounded-xl border border-slate-200 shadow-sm">
+          <span class="text-[10px] font-bold text-amber-700 uppercase block">E10 · PRESUP</span>
+          <h3 class="text-[11px] font-bold text-brand-navy mb-1">Presupuesto Constante</h3>
+          <div class="text-[11px] font-mono font-bold text-amber-800 bg-amber-50 p-1 rounded text-center">Óptimo depende de la instancia</div>
+        </div>
+
+        <div class="p-3 bg-white rounded-xl border border-slate-200 shadow-sm">
+          <span class="text-[10px] font-bold text-brand-navy uppercase block">E11 · PARADA</span>
+          <h3 class="text-[11px] font-bold text-brand-navy mb-1">Criterio de Parada</h3>
+          <div class="text-[11px] font-mono font-bold text-brand-navy bg-slate-100 p-1 rounded text-center">Generaciones fijas</div>
+        </div>
+      </div>
+
+      <!-- Criterios de Selección -->
+      <div class="bg-slate-900 text-white p-3 rounded-xl border border-slate-800 text-xs">
+        <strong class="text-brand-accent block mb-1">Criterio Jerárquico de Decisión:</strong>
+        <ol class="grid grid-cols-1 md:grid-cols-4 gap-2 text-[11px] text-slate-300">
+          <li>1º Tasa de factibilidad</li>
+          <li>2º Menor $LCOH$ medio</li>
+          <li>3º Menor desviación típica</li>
+          <li>4º Menor tiempo de cómputo</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- SLIDE 11: CONFIGURACIÓN FINAL CALIBRADA Y RESULTADOS -->
+    <section class="slide-container w-full max-w-6xl h-full glass-card rounded-2xl p-8 md:p-10 flex-col justify-between">
+      <div class="border-b border-slate-200 pb-3">
+        <span class="text-xs font-bold text-brand-emerald uppercase tracking-widest">7 · Resultados</span>
+        <h2 class="text-2xl md:text-3xl font-bold text-brand-navy font-heading">Configuración Final Calibrada y Resultados</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-auto">
+        <!-- Configuración final -->
+        <div class="bg-slate-900 text-white rounded-2xl p-6 border border-slate-800 flex flex-col justify-between h-full">
+          <div>
+            <div class="text-xs font-mono text-brand-accent uppercase tracking-wider mb-3">Hiperparámetros Calibrados</div>
+            <div class="grid grid-cols-2 gap-2 text-xs font-mono">
+              <div class="bg-slate-800 p-2 rounded text-center">$p_m = 0{,}2$</div>
+              <div class="bg-slate-800 p-2 rounded text-center">$p_c = 0{,}6$</div>
+              <div class="bg-slate-800 p-2 rounded text-center">$N = 150$</div>
+              <div class="bg-slate-800 p-2 rounded text-center">$G = 200$</div>
+              <div class="bg-slate-800 p-2 rounded text-center">$k = 2$</div>
+              <div class="bg-slate-800 p-2 rounded text-center">tipo_init = B</div>
+            </div>
+            <div class="mt-2 bg-emerald-900/40 border border-emerald-700 p-2 rounded text-xs font-mono text-center text-emerald-300">$m_{\text{ref}} = $ min_efi</div>
+            <p class="text-[11px] text-slate-400 mt-4 leading-relaxed">
+              Esta configuración es el resultado de la calibración sistemática E01–E11: cada hiperparámetro se fijó siguiendo el criterio jerárquico de factibilidad, LCOH medio, estabilidad y tiempo de cómputo.
+            </p>
+          </div>
+          <div class="mt-3 p-2.5 bg-slate-800/80 rounded-xl text-[11px] text-slate-300 border border-slate-700">
+            Es la configuración que se emplea en todos los resultados finales de la memoria, incluida la validación frente a la resolución exacta.
+          </div>
+        </div>
+
+        <!-- Resultados finales -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between h-full">
+          <div>
+            <div class="text-xs font-bold text-brand-navy uppercase tracking-wider mb-3">Ejecución con 20 semillas</div>
+            <table class="w-full text-left text-xs font-mono">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500">
+                  <th class="py-1">Instancia</th><th class="py-1">Factibles</th><th class="py-1">LCOH medio</th><th class="py-1">t (s)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-slate-700">
+                <tr><td class="py-1 font-bold text-brand-blue">small</td><td>20/20</td><td>4,6046</td><td>8,3</td></tr>
+                <tr><td class="py-1 font-bold text-brand-teal">medium</td><td>20/20</td><td>4,3720</td><td>14,9</td></tr>
+                <tr><td class="py-1 font-bold text-brand-emerald">large</td><td>20/20</td><td>4,4452</td><td>23,3</td></tr>
+              </tbody>
+            </table>
+            <p class="text-[11px] text-slate-500 mt-3">Factibilidad del 100% en las tres instancias, dispersión reducida y tiempos de cómputo del orden de segundos.</p>
+          </div>
+          <div class="mt-3 p-2.5 bg-slate-50 rounded-xl text-[11px] text-slate-600 border border-slate-200">
+            El tiempo de cómputo crece de forma moderada con el tamaño de la instancia, lo que apunta a un comportamiento estable dentro del rango estudiado.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 12: PRUEBAS EXACTAS -->
+    <section class="slide-container w-full max-w-6xl h-full glass-card rounded-2xl p-8 md:p-10 flex-col justify-between">
+      <div class="border-b border-slate-200 pb-3">
+        <span class="text-xs font-bold text-brand-blue uppercase tracking-widest">7 · Resultados</span>
+        <h2 class="text-2xl md:text-3xl font-bold text-brand-navy font-heading">Contraste con la Resolución Exacta</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-auto">
+        <!-- Validación micro -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between h-full">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-xs font-bold text-brand-navy uppercase">Validación en Instancia Micro</h3>
+              <span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-bold rounded-full">Gap = 0,00%</span>
+            </div>
+            <p class="text-xs text-slate-600 mb-3 leading-relaxed">
+              El Algoritmo Genético reproduce <strong>exactamente</strong> la solución óptima certificada por el solver CBC.
+            </p>
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs font-mono space-y-1.5">
+              <div class="flex justify-between"><span class="text-slate-500">Coste Exacto (CBC):</span><strong class="text-brand-navy">24.572,04 €/día</strong></div>
+              <div class="flex justify-between"><span class="text-slate-500">Coste A.G.:</span><strong class="text-brand-navy">24.572,04 €/día</strong></div>
+              <div class="flex justify-between border-t border-slate-200 pt-1"><span class="text-slate-500">LCOH Óptimo:</span><strong class="text-brand-emerald">5,5846 €/kg</strong></div>
+            </div>
+          </div>
+          <div class="mt-3 p-2.5 bg-emerald-50 rounded-xl text-[11px] text-emerald-900 border border-emerald-200">
+            Es la única instancia donde existe un óptimo certificado con el que comparar directamente: confirma que la codificación y los operadores del AG son correctos.
+          </div>
+        </div>
+
+        <!-- Intratabilidad en instancias reales -->
+        <div class="bg-slate-900 text-white rounded-2xl p-6 border border-slate-800 flex flex-col justify-between h-full">
+          <div>
+            <h3 class="text-xs font-bold text-brand-accent uppercase mb-3">Intratabilidad en Instancias Reales</h3>
+            <table class="w-full text-left text-[11px] font-mono">
+              <thead>
+                <tr class="border-b border-slate-700 text-slate-400">
+                  <th class="py-1">Instancia</th><th class="py-1">Límite</th><th class="py-1">Estado</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800 text-slate-300">
+                <tr><td class="py-1">small</td><td>15–30 min</td><td class="text-amber-400">Not Solved</td></tr>
+                <tr><td class="py-1">medium</td><td>15–30 min</td><td class="text-amber-400">Not Solved</td></tr>
+                <tr><td class="py-1">large</td><td>&gt;2 horas</td><td class="text-rose-400">Sin solución factible</td></tr>
+              </tbody>
+            </table>
+            <p class="text-[11px] text-slate-400 mt-3">En ninguna de estas instancias el resolutor exacto encontró un incumbente entero factible.</p>
+          </div>
+          <div class="mt-3 p-2.5 bg-slate-800/80 rounded-xl text-[11px] text-slate-300 border border-slate-700">
+            Duplicar el tiempo asignado no cambió el resultado: el algoritmo genético es la única vía práctica de resolución a partir de este tamaño de instancia.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 13: COMPARACIÓN CON DATOS DE REFERENCIA DEL SECTOR -->
+    <section class="slide-container w-full max-w-6xl h-full glass-card rounded-2xl p-8 md:p-10 flex-col justify-between">
+      <div class="border-b border-slate-200 pb-3">
+        <span class="text-xs font-bold text-brand-teal uppercase tracking-widest">7 · Resultados</span>
+        <h2 class="text-2xl md:text-3xl font-bold text-brand-navy font-heading">Encaje con la literatura del sector</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-auto items-stretch">
+        <div class="bg-slate-900 rounded-2xl p-6 border border-slate-800 text-white flex flex-col justify-between h-full">
+          <div>
+            <div class="text-xs font-mono text-brand-accent uppercase tracking-wider mb-3">LCOH obtenido vs. rango IRENA</div>
+            <div class="space-y-2 text-xs font-mono">
+              <div class="flex justify-between bg-slate-800 p-2 rounded"><span class="text-slate-400">IRENA (producción)</span><strong class="text-amber-400">4,1 – 4,6 €/kg</strong></div>
+              <div class="flex justify-between bg-slate-800 p-2 rounded"><span class="text-slate-400">medium / large</span><strong class="text-emerald-400">4,37 – 4,45 €/kg</strong></div>
+              <div class="flex justify-between bg-slate-800 p-2 rounded"><span class="text-slate-400">small</span><strong class="text-amber-300">4,6046 €/kg (roza el límite)</strong></div>
+              <div class="flex justify-between bg-slate-800 p-2 rounded"><span class="text-slate-400">micro</span><strong class="text-rose-300">5,58 €/kg (por encima)</strong></div>
+            </div>
+          </div>
+          <div class="mt-3 p-2.5 bg-slate-800/80 rounded-xl text-[11px] text-slate-300 border border-slate-700">
+            El intervalo de IRENA corresponde solo a producción; el LCOH de este trabajo agrega también CAPEX y transporte, por lo que la coincidencia de magnitudes es una comprobación razonable de escala.
+          </div>
+        </div>
+
+        <div class="space-y-3 h-full flex flex-col justify-between">
+          <div class="p-4 bg-emerald-50 rounded-xl border border-emerald-200 text-xs text-slate-700">
+            Los valores de <strong>medium</strong> y <strong>large</strong> caen dentro del rango de IRENA para producción de hidrógeno renovable en Europa.
+          </div>
+          <div class="p-4 bg-amber-50 rounded-xl border border-amber-200 text-xs text-slate-700">
+            <strong>small</strong> lo roza por un margen insignificante, y <strong>micro</strong> queda por encima, razonable dado su tamaño reducido y la ausencia de economías de escala.
+          </div>
+          <div class="p-4 bg-slate-100 rounded-xl border border-slate-300 text-[11px] text-slate-600">
+            <strong>Cautela:</strong> el rango de IRENA cubre solo producción, mientras el LCOH aquí incluye también transporte; la comparación es orientativa, no una estimación de coste real.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 14: LÍNEAS DE TRABAJO FUTURO -->
+    <section class="slide-container w-full max-w-6xl h-full glass-card rounded-2xl p-8 md:p-10 flex-col justify-between">
+      <div class="border-b border-slate-200 pb-3">
+        <span class="text-xs font-bold text-brand-emerald uppercase tracking-widest">
+          8 · Conclusiones y Futuro
+        </span>
+        <h2 class="text-2xl md:text-3xl font-bold text-brand-navy font-heading">
+          Líneas de Trabajo Futuro
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-auto">
+
+        <!-- Línea 1 -->
+        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200">
+          <div class="flex items-center gap-3 mb-2">
+            <div class="w-9 h-9 rounded-xl bg-brand-accent/10 text-brand-accent flex items-center justify-center shrink-0">
+              <i data-lucide="git-compare" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-sm font-bold text-brand-navy">
+              Comparación metaheurística
+            </h3>
+          </div>
+
+          <p class="text-[11px] text-slate-600 leading-relaxed">
+            Comparar el algoritmo genético con búsqueda tabú, temple simulado,
+            colonia de hormigas o enjambre de partículas.
+          </p>
+          <p class="text-[10px] text-slate-500 mt-2 pt-2 border-t border-slate-200">
+            Utilizar un presupuesto común y evaluar factibilidad, $LCOH$,
+            estabilidad y tiempo de ejecución.
+          </p>
+        </div>
+
+        <!-- Línea 2 -->
+        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200">
+          <div class="flex items-center gap-3 mb-2">
+            <div class="w-9 h-9 rounded-xl bg-brand-teal/10 text-brand-teal flex items-center justify-center shrink-0">
+              <i data-lucide="clock-3" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-sm font-bold text-brand-navy">
+              Incertidumbre y tiempo
+            </h3>
+          </div>
+
+          <p class="text-[11px] text-slate-600 leading-relaxed">
+            Incorporar escenarios de producción renovable y demanda, junto con
+            producción, almacenamiento y distribución dependientes del tiempo.
+          </p>
+          <p class="text-[10px] text-slate-500 mt-2 pt-2 border-t border-slate-200">
+            Esto permitiría representar mejor la intermitencia y los repartos
+            intradiarios.
+          </p>
+        </div>
+
+        <!-- Línea 3 -->
+        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200">
+          <div class="flex items-center gap-3 mb-2">
+            <div class="w-9 h-9 rounded-xl bg-brand-emerald/10 text-brand-emerald flex items-center justify-center shrink-0">
+              <i data-lucide="network" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-sm font-bold text-brand-navy">
+              Red y objetivos ampliados
+            </h3>
+          </div>
+
+          <p class="text-[11px] text-slate-600 leading-relaxed">
+            Incorporar tuberías, transporte marítimo y otros portadores químicos
+            como el metanol.
+          </p>
+          <p class="text-[10px] text-slate-500 mt-2 pt-2 border-t border-slate-200">
+            Ampliar la función objetivo con emisiones, fiabilidad y riesgo
+            operativo permitiría un modelo multiobjetivo.
+          </p>
+        </div>
+
+        <!-- Línea 4 -->
+        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200">
+          <div class="flex items-center gap-3 mb-2">
+            <div class="w-9 h-9 rounded-xl bg-brand-blue/10 text-brand-blue flex items-center justify-center shrink-0">
+              <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-sm font-bold text-brand-navy">
+              Instancias y sensibilidad
+            </h3>
+          </div>
+
+          <p class="text-[11px] text-slate-600 leading-relaxed">
+            Ampliar las instancias según tamaño, dispersión geográfica y perfiles
+            renovables.
+          </p>
+          <p class="text-[10px] text-slate-500 mt-2 pt-2 border-t border-slate-200">
+            Analizar el efecto del precio de la electricidad, la eficiencia de los
+            electrolizadores y los costes de transporte.
+          </p>
+        </div>
+
+      </div>
+
+      <div class="mt-3 p-2.5 bg-emerald-50 border border-emerald-100 rounded-xl text-center">
+        <p class="text-[10px] text-emerald-900 leading-relaxed">
+          El objetivo es avanzar hacia una herramienta de planificación más completa,
+          capaz de representar incertidumbre, operación temporal y criterios
+          económicos, ambientales y operativos.
+        </p>
+      </div>
+    </section>
+
+    <!-- SLIDE 15: CONCLUSIONES I -->
+    <section class="slide-container w-full max-w-6xl h-full glass-card rounded-2xl p-8 md:p-10 flex-col justify-between">
+      <div class="border-b border-slate-200 pb-3">
+        <span class="text-xs font-bold text-brand-accent uppercase tracking-widest">8 · Conclusiones (1/2)</span>
+        <h2 class="text-2xl md:text-3xl font-bold text-brand-navy font-heading">Formulación, Estrategia y Comportamiento del Algoritmo</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-auto">
+        <div class="p-4 bg-white rounded-xl border-l-4 border-brand-accent shadow-sm">
+          <div class="text-xs font-bold text-brand-accent uppercase mb-1">(a) Modelo Conjunto Justificado</div>
+          <p class="text-xs text-slate-700 leading-relaxed">
+            La fuerte interconexión entre localización, producción, ruteo y modo de transporte justifica resolver el problema de forma conjunta y no como una cadena de subproblemas.
+          </p>
+        </div>
+
+        <div class="p-4 bg-white rounded-xl border-l-4 border-brand-teal shadow-sm">
+          <div class="text-xs font-bold text-brand-teal uppercase mb-1">(b) Inicialización Informada</div>
+          <p class="text-xs text-slate-700 leading-relaxed">
+            Sembrar con soluciones del Nivel 1 reduce el LCOH frente al arranque aleatorio un <strong>3,74%</strong> en medium y un <strong>5,11%</strong> en large: la ventaja crece con el tamaño del problema.
+          </p>
+        </div>
+        <div class="p-4 bg-white rounded-xl border-l-4 border-amber-500 shadow-sm">
+          <div class="text-xs font-bold text-amber-800 uppercase mb-1">(c) Robustez del Modo de Referencia</div>
+          <p class="text-xs text-slate-700 leading-relaxed">
+            Fijar el modo de referencia del Nivel 1 en el menos eficiente evita infactibilidad total en instancias pequeñas, a cambio de una pérdida de calidad insignificante.
+          </p>
+        </div>
+        <div class="p-4 bg-white rounded-xl border-l-4 border-brand-emerald shadow-sm">
+          <div class="text-xs font-bold text-brand-emerald uppercase mb-1">(d) Comportamiento Estable</div>
+          <p class="text-xs text-slate-700 leading-relaxed">
+            La configuración calibrada alcanza factibilidad completa y dispersión reducida en las tres instancias, con un tiempo de cómputo que crece de forma moderada con el tamaño.
+          </p>
+        </div>
+
+
+      </div>
+    </section>
+
+    <!-- SLIDE 16: CONCLUSIONES II -->
+    <section class="slide-container w-full max-w-6xl h-full glass-card rounded-2xl p-8 md:p-10 flex-col justify-between">
+      <div class="border-b border-slate-200 pb-3">
+        <span class="text-xs font-bold text-brand-blue uppercase tracking-widest">8 · Conclusiones (2/2)</span>
+        <h2 class="text-2xl md:text-3xl font-bold text-brand-navy font-heading">Intratabilidad, Validación y Límites</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-auto">
+        <div class="p-4 bg-white rounded-xl border-l-4 border-rose-500 shadow-sm">
+          <div class="text-xs font-bold text-rose-700 uppercase mb-1">(e) Intratabilidad Práctica Confirmada</div>
+          <p class="text-xs text-slate-700 leading-relaxed">
+            El intento de resolución exacta no logra un incumbente entero factible ni en small ni en medium, y colapsa en large: el Algoritmo Genético es la vía práctica de resolución.
+          </p>
+        </div>
+
+        <div class="p-4 bg-white rounded-xl border-l-4 border-brand-blue shadow-sm">
+          <div class="text-xs font-bold text-brand-blue uppercase mb-1">(f) Validación Directa Parcial</div>
+          <p class="text-xs text-slate-700 leading-relaxed">
+            En la instancia micro el algoritmo reproduce exactamente el óptimo certificado. Es la única validación directa disponible; en el resto se usan criterios indirectos.
+          </p>
+        </div>
+
+        <div class="p-4 bg-white rounded-xl border-l-4 border-brand-teal shadow-sm">
+          <div class="text-xs font-bold text-brand-teal uppercase mb-1">(g) Plausibilidad Económica</div>
+          <p class="text-xs text-slate-700 leading-relaxed">
+            Los LCOH obtenidos se sitúan en los órdenes de magnitud de la literatura sectorial (IRENA), reforzando la credibilidad de los resultados.
+          </p>
+        </div>
+
+        <div class="p-4 bg-white rounded-xl border-l-4 border-slate-400 shadow-sm">
+          <div class="text-xs font-bold text-slate-600 uppercase mb-1">(h) Limitación Honesta</div>
+          <p class="text-xs text-slate-700 leading-relaxed">
+            Los resultados son soluciones factibles y de buena calidad, no óptimos certificados en instancias grandes; el modelo es determinista y usa instancias sintéticas.
+          </p>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 text-white p-3 rounded-xl text-xs text-center">
+        <strong class="text-brand-accent">Aportación Central:</strong> metodología híbrida capaz de planificar redes complejas de H₂ verde en tiempos computacionales razonables.
+      </div>
+    </section>
+
+    <!-- SLIDE 17: CIERRE -->
+    <section class="slide-container w-full max-w-6xl h-full glass-card rounded-2xl p-8 md:p-12 flex-col justify-between border-b-4 border-brand-emerald relative overflow-hidden">
+      <div class="border-b border-slate-200 pb-4">
+        <span class="text-xs font-bold text-brand-emerald uppercase tracking-widest">Cierre</span>
+      </div>
+
+      <div class="my-auto flex flex-col items-center justify-center gap-4">
+        <div class="bg-gradient-to-r from-brand-navy via-brand-deep to-brand-navy text-white rounded-2xl p-8 text-center shadow-lg w-full max-w-2xl">
+          <h3 class="text-2xl font-bold mb-2 font-heading">¡Gracias por su atención!</h3>
+          <p class="text-sm text-slate-300 font-light">Ronda para responder dudas y observaciones</p>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-200 pt-3">
+        <span>Defensa TFM • Siria Catherine Íñiguez Brito</span>
+        <span>Universidad Complutense de Madrid • 2026</span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL DE ÍNDICE DE DIAPOSITIVAS (OVERVIEW) -->
+  <div id="grid-modal" class="no-print fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 hidden flex flex-col p-6 md:p-10">
+    <div class="flex justify-between items-center text-white mb-6">
+      <div>
+        <h2 class="text-xl font-bold font-heading">Índice General de Diapositivas</h2>
+        <p class="text-xs text-slate-400">Seleccione cualquier diapositiva para saltar directamente a ella</p>
+      </div>
+      <button onclick="toggleGridModal()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto custom-scrollbar grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 p-2" id="grid-container">
+      <!-- Inyectado dinámicamente con JS -->
+    </div>
+  </div>
+
+  <!-- SCRIPT DE NAVEGACIÓN Y CONTROL -->
+  <script>
+    let currentSlide = 0;
+    const slides = document.querySelectorAll('.slide-container');
+    const totalSlides = slides.length;
+
+    const slideTitles = [
+      "1. Portada del Trabajo",
+      "2. Índice de la Presentación",
+      "3. Introducción y Objetivos",
+      "4. Contextualización: Cadena de Suministro",
+      "5. Función Objetivo y Variables",
+      "6. Restricciones del Modelo",
+      "7. Método Exacto vs Algoritmo Genético",
+      "8. Cómo Funciona el Algoritmo Genético",
+      "9. Datos e Instancias",
+      "10. Calibración Sistemática (E01-E11)",
+      "11. Configuración Final y Resultados",
+      "12. Pruebas Exactas",
+      "13. Comparación con la Literatura Sectorial",
+      "14. Líneas de Trabajo Futuro",
+      "15. Conclusiones (1/2)",
+      "16. Conclusiones (2/2)",
+      "17. Cierre y Agradecimiento"
+    ];
+
+    function showSlide(index) {
+      if (index < 0) index = 0;
+      if (index >= totalSlides) index = totalSlides - 1;
+
+      slides.forEach((slide, i) => {
+        if (i === index) {
+          slide.classList.add('active');
+        } else {
+          slide.classList.remove('active');
+        }
+      });
+
+      currentSlide = index;
+      document.getElementById('slide-indicator').innerText = `${currentSlide + 1} / ${totalSlides}`;
+
+      // Reprocesar MathJax si fuera necesario
+      if (window.MathJax && window.MathJax.typesetPromise) {
+        window.MathJax.typesetPromise();
+      }
+    }
+
+    function nextSlide() {
+      if (currentSlide < totalSlides - 1) {
+        showSlide(currentSlide + 1);
+      }
+    }
+
+    function prevSlide() {
+      if (currentSlide > 0) {
+        showSlide(currentSlide - 1);
+      }
+    }
+
+    // Modal Grid Selector
+    function toggleGridModal() {
+      const modal = document.getElementById('grid-modal');
+      modal.classList.toggle('hidden');
+
+      if (!modal.classList.contains('hidden')) {
+        buildGrid();
+      }
+    }
+
+    function buildGrid() {
+      const container = document.getElementById('grid-container');
+      container.innerHTML = '';
+
+      slideTitles.forEach((title, idx) => {
+        const card = document.createElement('div');
+        card.className = `p-4 rounded-xl border text-left cursor-pointer transition flex flex-col justify-between h-28 ${
+          idx === currentSlide
+            ? 'bg-brand-accent text-white border-brand-accent font-bold shadow-lg'
+            : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-600 hover:text-white'
+        }`;
+        card.onclick = () => {
+          showSlide(idx);
+          toggleGridModal();
+        };
+
+        card.innerHTML = `
+          <span class="text-[10px] opacity-75 uppercase tracking-wider block font-mono">Diapositiva ${idx + 1}</span>
+          <span class="text-xs font-medium leading-snug line-clamp-2">${title}</span>
+          <span class="text-[9px] opacity-60 self-end font-mono">Ir →</span>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // Modo Pantalla Completa
+    function toggleFullScreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(err => {
+          console.error(`Error al activar pantalla completa: ${err.message}`);
+        });
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen();
+        }
+      }
+    }
+
+    // Eventos de Teclado
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        prevSlide();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        showSlide(0);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        showSlide(totalSlides - 1);
+      } else if (e.key === 'Escape') {
+        const modal = document.getElementById('grid-modal');
+        if (!modal.classList.contains('hidden')) {
+          toggleGridModal();
+        }
+      }
+    });
+
+    // Inicialización de Iconos Lucide
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      showSlide(0);
+    });
+  </script>
+</body>
+</html>
